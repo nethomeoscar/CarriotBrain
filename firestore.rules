@@ -1,0 +1,96 @@
+rules_version = '2';
+service cloud.firestore {
+  match /databases/{database}/documents {
+    
+    // Global Safety Net
+    match /{document=**} {
+      allow read, write: if false;
+    }
+
+    // Helper functions
+    function isSignedIn() {
+      return request.auth != null;
+    }
+
+    function isAdmin() {
+      return isSignedIn() &&
+        request.auth.token.email == "omicin@hotmail.com" &&
+        request.auth.token.email_verified == true;
+    }
+
+    function isValidId(id) {
+      return id is string && id.size() <= 128 && id.matches('^[a-zA-Z0-9_\\-]+$');
+    }
+
+    function incoming() {
+      return request.resource.data;
+    }
+
+    function existing() {
+      return resource.data;
+    }
+
+    // Validation blueprints
+    function isValidProject(p) {
+      return p.keys().hasAll(['id', 'title', 'description', 'category', 'tags', 'imageUrl', 'createdAt']) &&
+             p.keys().size() >= 7 &&
+             p.id is string && p.id.size() <= 128 &&
+             p.title is string && p.title.size() <= 200 &&
+             p.description is string && p.description.size() <= 5000 &&
+             (p.category == 'desarrollo' || p.category == 'diseño') &&
+             p.tags is list && p.tags.size() <= 10 &&
+             p.imageUrl is string && p.imageUrl.size() <= 2048 &&
+             p.createdAt is timestamp &&
+             (!p.keys().hasAny(['demoUrl']) || (p.demoUrl is string && p.demoUrl.size() <= 2048)) &&
+             (!p.keys().hasAny(['githubUrl']) || (p.githubUrl is string && p.githubUrl.size() <= 2048));
+    }
+
+    function isValidContactMessage(m) {
+      return m.keys().hasAll(['id', 'name', 'email', 'messageText', 'channel', 'createdAt', 'status']) &&
+             m.keys().size() == 7 &&
+             m.id is string && m.id.size() <= 128 &&
+             m.name is string && m.name.size() <= 100 &&
+             m.email is string && m.email.size() <= 200 &&
+             m.messageText is string && m.messageText.size() <= 10000 &&
+             (m.channel == 'web' || m.channel == 'whatsapp' || m.channel == 'telegram' || m.channel == 'email') &&
+             m.createdAt is timestamp &&
+             (m.status == 'new' || m.status == 'read' || m.status == 'replied');
+    }
+
+    function isValidAnalyticsEvent(e) {
+      return e.keys().hasAll(['id', 'type', 'path', 'createdAt']) &&
+             e.keys().size() <= 6 &&
+             e.id is string && e.id.size() <= 128 &&
+             (e.type == 'view' || e.type == 'click' || e.type == 'chat') &&
+             e.path is string && e.path.size() <= 512 &&
+             e.createdAt is timestamp &&
+             (!e.keys().hasAny(['element']) || (e.element is string && e.element.size() <= 128)) &&
+             (!e.keys().hasAny(['sessionToken']) || (e.sessionToken is string && e.sessionToken.size() <= 128));
+    }
+
+    // Collection routing
+    match /projects/{projectId} {
+      allow read: if true;
+      allow create: if isAdmin() && isValidId(projectId) && isValidProject(incoming()) && incoming().createdAt == request.time;
+      allow update: if isAdmin() && isValidProject(incoming()) && (
+        incoming().diff(existing()).affectedKeys().hasOnly(['title', 'description', 'category', 'tags', 'imageUrl', 'demoUrl', 'githubUrl'])
+      );
+      allow delete: if isAdmin();
+    }
+
+    match /messages/{messageId} {
+      allow read: if isAdmin();
+      allow create: if isValidId(messageId) && isValidContactMessage(incoming()) && incoming().createdAt == request.time;
+      allow update: if isAdmin() && isValidContactMessage(incoming()) && (
+        incoming().diff(existing()).affectedKeys().hasOnly(['status'])
+      );
+      allow delete: if isAdmin();
+    }
+
+    match /analytics/{eventId} {
+      allow read: if isAdmin();
+      allow create: if isValidId(eventId) && isValidAnalyticsEvent(incoming()) && incoming().createdAt == request.time;
+      allow update, delete: if false;
+    }
+  }
+}

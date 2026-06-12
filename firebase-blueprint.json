@@ -1,0 +1,64 @@
+{
+  "entities": {
+    "Project": {
+      "title": "Project",
+      "description": "A showcase project in the portfolio, categorized as web development or graphic/UI design.",
+      "type": "object",
+      "properties": {
+        "id": { "type": "string" },
+        "title": { "type": "string" },
+        "description": { "type": "string" },
+        "category": { "type": "string", "enum": ["desarrollo", "diseño"] },
+        "tags": { "type": "array" },
+        "imageUrl": { "type": "string" },
+        "demoUrl": { "type": "string" },
+        "githubUrl": { "type": "string" },
+        "createdAt": { "type": "string", "format": "date-time" }
+      },
+      "required": ["id", "title", "description", "category", "tags", "imageUrl", "createdAt"]
+    },
+    "ContactMessage": {
+      "title": "ContactMessage",
+      "description": "A contact submission or inquiry message sent by a potential client.",
+      "type": "object",
+      "properties": {
+        "id": { "type": "string" },
+        "name": { "type": "string" },
+        "email": { "type": "string", "format": "email" },
+        "messageText": { "type": "string" },
+        "channel": { "type": "string", "enum": ["web", "whatsapp", "telegram", "email"] },
+        "createdAt": { "type": "string", "format": "date-time" },
+        "status": { "type": "string", "enum": ["new", "read", "replied"] }
+      },
+      "required": ["id", "name", "email", "messageText", "channel", "createdAt", "status"]
+    },
+    "AnalyticsEvent": {
+      "title": "AnalyticsEvent",
+      "description": "An event captured to measure traffic, interactions, and engagement on the portfolio.",
+      "type": "object",
+      "properties": {
+        "id": { "type": "string" },
+        "type": { "type": "string", "enum": ["view", "click", "chat"] },
+        "path": { "type": "string" },
+        "element": { "type": "string" },
+        "sessionToken": { "type": "string" },
+        "createdAt": { "type": "string", "format": "date-time" }
+      },
+      "required": ["id", "type", "path", "createdAt"]
+    }
+  },
+  "firestore": {
+    "/projects/{projectId}": {
+      "schema": { "$ref": "Project" },
+      "description": "Dynamic showcase projects of development and design."
+    },
+    "/messages/{messageId}": {
+      "schema": { "$ref": "ContactMessage" },
+      "description": "Submitted client leads and contact form messages."
+    },
+    "/analytics/{eventId}": {
+      "schema": { "$ref": "AnalyticsEvent" },
+      "description": "Visualizing traffic, engagement rates, and channel click clicks to track ROI."
+    }
+  }
+}

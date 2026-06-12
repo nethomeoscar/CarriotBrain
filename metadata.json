@@ -1,0 +1,6 @@
+{
+  "name": "Portafolio y Asistente AI",
+  "description": "Portafolio elegante y responsivo con chatbot de IA, analíticas de tráfico, formulario de contacto (WhatsApp, Telegram, Correo) y un panel de administración seguro para gestionar proyectos.",
+  "requestFramePermissions": [],
+  "majorCapabilities": ["MAJOR_CAPABILITY_SERVER_SIDE_GEMINI_API"]
+}
